@@ -1,0 +1,11 @@
+.DS_Store
+Icon?
+Icon?.meta
+.vscode/
+.idea/
+*.code-workspace
+*.code-workspace.meta
+__pycache__/
+*.pyc
+*.egg-info/
+.venv/

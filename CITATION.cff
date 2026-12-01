@@ -1,0 +1,25 @@
+cff-version: 1.2.0
+message: "Please cite the paper when using SwarmControl."
+title: SwarmControl
+type: software
+authors:
+  - given-names: Yang
+    family-names: Chen
+  - given-names: Darius
+    family-names: Giannoli
+  - given-names: Dario
+    family-names: Floreano
+repository-code: "https://github.com/DariusGiannoli/SwarmControl"
+preferred-citation:
+  type: unpublished
+  title: Body-Motion Control of a Simulated Aerial Swarm from a First-Person View
+  authors:
+    - given-names: Yang
+      family-names: Chen
+    - given-names: Darius
+      family-names: Giannoli
+    - given-names: Dario
+      family-names: Floreano
+  year: 2026
+  doi: 10.48550/arXiv.2609.18881
+  url: "https://arxiv.org/abs/2609.18881"
