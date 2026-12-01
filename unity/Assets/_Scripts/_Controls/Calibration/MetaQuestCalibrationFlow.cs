@@ -5,19 +5,9 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// 6-step calibration capture for Meta Quest spread + height inputs.
-/// Triggered by the V key (configurable). Walks the participant through min/max/neutral
-/// poses for spread (controllers/hands distance) and height (average hand world Y),
-/// firing CaptureMin/Neutral/Max on whichever input source is currently available.
-///
-/// Design notes:
-///   • Controller and hand sources are mutually exclusive at the hardware level
-///     (OVRInput won't report both connected). Each step writes to whichever pair
-///     is live at the moment of capture.
-///   • Steps are advanced by a per-step countdown (default 3 s). Pressing the
-///     advance key (Space) skips the remaining countdown.
-///   • Pressing the cancel key (Escape) aborts mid-flow and rolls back the values
-///     captured so far so the participant doesn't end up with a half-calibrated state.
+/// Guides seated calibration of torso inclination, headset yaw, hand separation and height.
+/// Absolute spacing uses two endpoints. Rate-controlled inputs also use a neutral pose.
+/// Cancelling restores the calibration from before the first pose.
 /// </summary>
 public class MetaQuestCalibrationFlow : MonoBehaviour
 {
@@ -41,7 +31,7 @@ public class MetaQuestCalibrationFlow : MonoBehaviour
     public HandHeightInput        handHeight;
 
     [Header("Keybinds")]
-    [Tooltip("Press to start the 6-step flow.")]
+    [Tooltip("Press to start guided calibration.")]
     public KeyCode startKey = KeyCode.V;
 
     [Tooltip("Press to skip the remaining countdown and capture immediately.")]
@@ -162,7 +152,7 @@ public class MetaQuestCalibrationFlow : MonoBehaviour
 
     private static readonly Dictionary<Step, string> Prompts = new()
     {
-        { Step.MovementNeutral,     "IMU ZERO - stand relaxed, facing forward" },
+        { Step.MovementNeutral,     "IMU ZERO - sit relaxed, facing forward" },
         { Step.MovementForwardMax,  "IMU FORWARD MAX - lean forward to comfortable maximum" },
         { Step.MovementBackwardMax, "IMU BACKWARD MAX - lean backward to comfortable maximum" },
         { Step.MovementLeftMax,     "IMU LEFT MAX - lean left to comfortable maximum" },
@@ -337,6 +327,7 @@ public class MetaQuestCalibrationFlow : MonoBehaviour
             }
             else
             {
+                if (!CanCaptureSelectedInputs()) { Cancel(); return; }
                 CaptureCurrentStep();
                 AdvanceStep();
             }
@@ -370,6 +361,7 @@ public class MetaQuestCalibrationFlow : MonoBehaviour
     {
         ResolveTargets();
         SyncProfileSettingsFromInputFusionManager();
+        if (!CanCaptureSelectedInputs()) return;
         _screenMessage = "";
         _screenMessageUntil = 0f;
         _headsetPromptLogged = false;
@@ -417,7 +409,7 @@ public class MetaQuestCalibrationFlow : MonoBehaviour
             Step.HeadsetLeftMax      => Step.HeadsetRightMax,
             Step.HeadsetRightMax     => Step.SpreadMin,
             Step.SpreadMin     => Step.SpreadMax,
-            Step.SpreadMax     => Step.SpreadNeutral,
+            Step.SpreadMax     => NeedsNeutralSpread() ? Step.SpreadNeutral : Step.HeightMin,
             Step.SpreadNeutral => Step.HeightMin,
             Step.HeightMin     => Step.HeightMax,
             Step.HeightMax     => Step.HeightNeutral,
@@ -461,6 +453,33 @@ public class MetaQuestCalibrationFlow : MonoBehaviour
             case Step.HeightMax:     CaptureHeight((s, h) => { s?.CaptureMax();     h?.CaptureMax();     }); break;
             case Step.HeightNeutral: CaptureHeight((s, h) => { s?.CaptureNeutral(); h?.CaptureNeutral(); }); break;
         }
+    }
+
+    private bool CanCaptureSelectedInputs()
+    {
+        if (inputFusionManager == null) return true;
+        string missing = null;
+        if (inputFusionManager.useIMUForMovement && !HasIMUMovementTarget())
+            missing = "chest IMU";
+        else if (inputFusionManager.useMetaQuestForRotation && !HasHeadsetYawTarget())
+            missing = "headset";
+        else if (inputFusionManager.useControllersForSpread && (controllerSpread == null || !controllerSpread.IsAvailable))
+            missing = "left and right controllers";
+        else if (inputFusionManager.useControllersForHeight && (controllerHeight == null || !controllerHeight.IsAvailable))
+            missing = "handheld controllers";
+
+        if (missing == null) return true;
+        string message = $"Check the {missing}, then press {startKey} to calibrate.";
+        Debug.LogWarning(message);
+        ShowCalibrationMessage(message, 5f);
+        return false;
+    }
+
+    private bool NeedsNeutralSpread()
+    {
+        if (controllerSpread != null && controllerSpread.IsAvailable)
+            return !controllerSpread.IsAbsoluteMode;
+        return handSpread != null && handSpread.IsAvailable && !handSpread.IsAbsoluteMode;
     }
 
     private bool HasIMUMovementTarget()
@@ -823,7 +842,7 @@ public class MetaQuestCalibrationFlow : MonoBehaviour
             profile.headsetYaw.rightYawAngle = headsetYaw.rightYawAngle;
         }
 
-        if (controllerSpread != null && IsValidRange(
+        if (controllerSpread != null && IsValidSpreadRange(controllerSpread.IsAbsoluteMode,
                 controllerSpread.minDistance,
                 controllerSpread.neutralDistance,
                 controllerSpread.maxDistance))
@@ -845,7 +864,7 @@ public class MetaQuestCalibrationFlow : MonoBehaviour
             profile.controllerHeight.maxHeight = controllerHeight.maxHeight;
         }
 
-        if (handSpread != null && IsValidRange(
+        if (handSpread != null && IsValidSpreadRange(handSpread.IsAbsoluteMode,
                 handSpread.minDistance,
                 handSpread.neutralDistance,
                 handSpread.maxDistance))
@@ -873,6 +892,12 @@ public class MetaQuestCalibrationFlow : MonoBehaviour
     private static bool IsFinite(float value)
     {
         return !float.IsNaN(value) && !float.IsInfinity(value);
+    }
+
+    private static bool IsValidSpreadRange(bool absolute, float min, float neutral, float max)
+    {
+        if (absolute) return IsFinite(min) && IsFinite(max) && max > min;
+        return IsValidRange(min, neutral, max);
     }
 
     private static bool IsValidRange(float min, float neutral, float max)
@@ -954,7 +979,7 @@ public class MetaQuestCalibrationFlow : MonoBehaviour
         }
 
         if (controllerSpread != null && profile.controllerSpread.present
-            && IsValidRange(
+            && IsValidSpreadRange(controllerSpread.IsAbsoluteMode,
                 profile.controllerSpread.minDistance,
                 profile.controllerSpread.neutralDistance,
                 profile.controllerSpread.maxDistance))
@@ -976,7 +1001,7 @@ public class MetaQuestCalibrationFlow : MonoBehaviour
         }
 
         if (handSpread != null && profile.handSpread.present
-            && IsValidRange(
+            && IsValidSpreadRange(handSpread.IsAbsoluteMode,
                 profile.handSpread.minDistance,
                 profile.handSpread.neutralDistance,
                 profile.handSpread.maxDistance))

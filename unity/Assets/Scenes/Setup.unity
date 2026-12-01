@@ -362,7 +362,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &133616921
 RectTransform:
   m_ObjectHideFlags: 0
@@ -692,7 +692,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &252539631
 RectTransform:
   m_ObjectHideFlags: 0
@@ -3616,7 +3616,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &1278118079
 RectTransform:
   m_ObjectHideFlags: 0
@@ -4648,15 +4648,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 90b2f58e943803d4980132c67e8a4e62, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  timerText: {fileID: 133616922}
-  timerTextNetwork: {fileID: 1870694709}
-  leaderBoard: {fileID: 250500760}
-  TCPserver: {fileID: 1645719228}
-  Bluetooth: {fileID: 1647500446}
-  Controller: {fileID: 67109850}
-  elapsedTimeNetwork: 0
-  nameInputField: {fileID: 2031207890}
-  leaderboardEntries: []
 --- !u!114 &1573697202
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5381,7 +5372,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &1870694708
 RectTransform:
   m_ObjectHideFlags: 0
@@ -6700,7 +6691,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &2141461181
 RectTransform:
   m_ObjectHideFlags: 0

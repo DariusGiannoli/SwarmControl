@@ -12,7 +12,7 @@ Use a Windows PC for the full apparatus. The included OpenZen native library is 
 
 1. Pair the LPMS-B2 with the PC and mount it on the chest in the orientation illustrated in the README. Open **Assets → Scenes → Setup** in edit mode. On **InputManager**, locate the **Open Zen Move Object** component referenced by **IMU Movement Input → Open Zen IMU**. Set the transport to **Bluetooth** and enter your sensor’s identifier. The other two OpenZen components belong to alternate input hardware and can stay unconfigured. Save the scene locally.
 2. Reopen **Scene Selector**, select **Body Motion** and **Practice**, then press **Play**. Confirm that the headset and both controllers are tracked and that the Console reports the IMU connection. Sit in a comfortable neutral posture and keep the chair and headset tracking origin fixed.
-3. Focus the Game view and press **V**. Follow the prompts for five torso poses, three head-yaw poses, two hand-separation poses, and three hand-height poses. **Space** advances the current countdown and **Escape** cancels calibration. Wait for the completion message.
+3. Focus the Game view and press **V**. Follow the prompts for five torso poses, three head-yaw poses, two hand-separation poses, and three hand-height poses. **Space** advances the current countdown and **Escape** cancels calibration. If the simulator reports a missing input, reconnect it and press **V** to begin again. Wait for the completion message.
 4. Press **P** to release the swarm. Try each command on the practice course. Leaning forward should move the formation toward the center of the displayed view. At neutral head yaw, the view should stop turning. Increasing hand separation should expand the formation.
 5. Keep the same seated setup for the two courses. A completed calibration is reused across course transitions in the same Play session.
 
@@ -30,6 +30,6 @@ Use a Windows PC for the full apparatus. The included OpenZen native library is 
 | Course1 | Seven gates with a left turn |
 | Course2 | Seven gates with a right turn |
 
-The start trigger starts the timer. A completed course advances to the next course in the table. **R** reloads the current course. You can also stop Play and select either course directly.
+The first agent to enter the start gate starts the timer. The first agent to reach the finish gate stops it, even if stars remain or part of the swarm is disconnected. Crashes are counted separately from traversal time. Practice advances to Course 1, Course 1 advances to Course 2, and finishing Course 2 ends the sequence. **R** reloads the current course. You can also stop Play and select either course directly.
 
 The recorder writes JSON for your own session under `unity/Assets/Trajectories/` in the editor. A completed calibration can save a local profile under `unity/Assets/CalibrationProfiles/`. Both directories are ignored by Git. The recorder and calibration controls live on the shared Setup scene.

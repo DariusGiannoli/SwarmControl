@@ -55,7 +55,7 @@ public class InputFusionManager : MonoBehaviour
     [Tooltip("Meta Quest Touch controllers — rate-based spread")]
     public ControllerSpreadInput controllerSpreadInput;
 
-    [Tooltip("6-step Meta Quest calibration flow (V key by default). Auto-found if left empty.")]
+    [Tooltip("Guided body-motion calibration (V key by default). Auto-found if left empty.")]
     public MetaQuestCalibrationFlow metaQuestCalibration;
 
     // ============================================
@@ -269,7 +269,7 @@ public class InputFusionManager : MonoBehaviour
 
     /// <summary>
     /// True when any calibration is in progress: either the legacy 2-second neutral-capture
-    /// or the V-key Meta Quest 6-step flow. Used to hold the swarm steady mid-capture.
+    /// or the guided V-key calibration. Used to hold the swarm steady mid-capture.
     /// </summary>
     private bool IsAnyCalibrationActive =>
         isCalibrating || (metaQuestCalibration != null && metaQuestCalibration.IsRunning);
@@ -324,7 +324,6 @@ public class InputFusionManager : MonoBehaviour
 
         if (startTimerOnStartKey)
         {
-            SwarmTrajectoryRecorder.MarkTrialStart("Run");
             Timer timer = swarmModelRef != null ? swarmModelRef.GetComponent<Timer>() : FindObjectOfType<Timer>();
             if (timer != null) timer.StartTimer();
             else Debug.LogWarning("InputFusionManager: Start key pressed, but no Timer was found.");

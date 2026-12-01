@@ -1,9 +1,8 @@
 using UnityEngine;
-using UnityEngine.Events; // For UnityEvent
+using UnityEngine.Events;
 #if UNITY_EDITOR
 using UnityEditor;
 #endif
-using System; // For PropertyDrawer
 using System.Collections;
 
 public class TriggerHandlerWithCallback : MonoBehaviour
@@ -11,107 +10,37 @@ public class TriggerHandlerWithCallback : MonoBehaviour
     [TagSelector] // Custom attribute for tag selection
     public string targetTag; // Tag to filter the objects
 
-    public bool allCollectiblesCollected
-    {
-        get
-        {
-            try
-            {
-                return GameObject.FindGameObjectsWithTag("Collectibles").Length == 0;
-            }
-            catch (Exception e)
-            {
-                return true;
-            }
-            //return GameObject.FindGameObjectsWithTag("Collectibles").Length == 0;
-        }
-    }
+    [SerializeField] private bool useUnityEvent = true;
+    [SerializeField] private bool isStart = true;
+    [SerializeField] private float postRunTailSeconds = 1f;
+    public UnityEvent onTriggerEnter;
 
-    public bool allDronesConnected
-    {
-        get
-        {
-            try
-            {
-                return swarmModel.network.IsFullyConnected();
-            }
-            catch (Exception e)
-            {
-                return true;
-            }
-            //return GameObject.FindGameObjectsWithTag("Collectibles").Length == 0;
-        }
-    }
+    private static Timer timer;
 
-    [SerializeField] bool useUnityEvent = true;
-    [SerializeField] bool isStart = true;
-    [SerializeField] float postRunTailSeconds = 1.0f;
-    private bool runStopped = false;
-
-
-    public UnityEvent onTriggerEnter; // Callback to assign in the Inspector
-
-    private static GameObject gm;
-
-
-    public static void setGM(GameObject gameManager)
-    {
-        gm = gameManager;
-    }
-
+    public static void setGM(GameObject gameManager) => timer = gameManager.GetComponent<Timer>();
 
     private void OnTriggerEnter(Collider other)
     {
-        if (other.CompareTag(targetTag))
+        if (!other.CompareTag(targetTag)) return;
+        if (!useUnityEvent)
         {
-            if (useUnityEvent)
-            {
-                if (isStart)
-                {
-                //    XboxScreenRecorder.StartRecording();
-
-                    //         print(gm.name);
-                    SwarmTrajectoryRecorder.MarkTrialStart("Run");
-                    gm.GetComponent<Timer>().StartTimer();
-                    runStopped = false;
-                }
-                else
-                {
-                    if (!runStopped)
-                    {
-                        SwarmTrajectoryRecorder.MarkTrialStop("Run");
-                        gm.GetComponent<Timer>().StopTimer();
-                        runStopped = true;
-                    }
-
-                    if(!allDronesConnected)
-                    {
-                        textInfo.setTextErrorStatic("No drones must be left behind", 2);
-                        return;
-                    }
-                    if (allCollectiblesCollected)
-                    {
-                        if(Timer.isValidTime())
-                        {
-                       //     XboxScreenRecorder.StopRecordingAndSave();
-                            print("Level Finished from trigger");
-                            StartCoroutine(ExportAfterPostRunTail());
-                        }else{
-                            swarmModel.restart();
-                        }
-
-                    }else{
-                        textInfo.setTextErrorStatic("Collect all the collectibles", 2);
-                        return;
-                    }
-                }
-            }
-            else
-            {
-                onTriggerEnter?.Invoke(); // Call the assigned callback
-            }
-            
+            onTriggerEnter?.Invoke();
+            return;
         }
+
+        if (isStart)
+        {
+            timer.StartTimer();
+            return;
+        }
+
+        // Several agents may enter the finish trigger during a single physics step.
+        if (!timer.IsRunning) return;
+        timer.StopTimer();
+        if (Timer.isValidTime())
+            StartCoroutine(ExportAfterPostRunTail());
+        else
+            swarmModel.restart();
     }
 
     private IEnumerator ExportAfterPostRunTail()
